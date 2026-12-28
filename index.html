@@ -81,20 +81,61 @@ function addMessage(sender, text) {
   chat.scrollTop = chat.scrollHeight;
 }
 
-function sendMessage() {
+const API_URL =
+  "https://aira-ai-backend.ayushmanroy625.workers.dev";
+
+let isThinking = false;
+
+async function sendMessage() {
   const text = input.value.trim();
-  if (!text) return;
+
+  if (!text || isThinking) return;
 
   addMessage("You", text);
   input.value = "";
 
-  // Temporary response until we connect an AI model.
-  const reply =
-    "I'm Aira! 💕 I heard you say: " + text;
+  isThinking = true;
+  addMessage("System", "Aira is thinking... 💕");
 
-  addMessage("Aira", reply);
-  speak(reply);
+  try {
+    const response = await fetch(API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        message: text
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        data.error || "AI request failed"
+      );
+    }
+
+    const reply =
+      data.reply || "Sorry, I couldn't respond.";
+
+    chat.lastElementChild.remove();
+
+    addMessage("Aira", reply);
+    speak(reply);
+
+  } catch (error) {
+    chat.lastElementChild.remove();
+
+    addMessage(
+      "System",
+      "Connection failed: " + error.message
+    );
+  } finally {
+    isThinking = false;
+  }
 }
+
 
 function speak(text) {
   if ("speechSynthesis" in window) {
